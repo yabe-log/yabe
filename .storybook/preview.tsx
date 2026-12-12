@@ -1,16 +1,16 @@
 import type { Preview } from '@storybook/nextjs-vite'
-// @ts-expect-error ts dumb that it doesnt recognize the css module import
 import '../src/app/globals.css'
+import 'katex/dist/katex.min.css'
 
 const preview: Preview = {
   parameters: {
     controls: {
       matchers: {
-       color: /(background|color)$/i,
-       date: /Date$/i,
+        color: /(background|color)$/i,
+        date: /Date$/i,
       },
     },
   },
-};
+}
 
-export default preview;
+export default preview

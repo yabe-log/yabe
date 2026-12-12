@@ -1,0 +1,11 @@
+{
+  "css": "src/app/globals.css",
+  "aliases": {
+    "ui": "@/components/ui",
+    "lib": "@/utils"
+  },
+  "paths": {
+    "ui": "src/components/ui",
+    "lib": "src/utils"
+  }
+}
