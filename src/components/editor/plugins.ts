@@ -3,6 +3,7 @@ import Blockquote from '@yoopta/blockquote'
 import Callout from '@yoopta/callout'
 import { Code } from '@yoopta/code'
 import Divider from '@yoopta/divider'
+import { Elements } from '@yoopta/editor'
 import Embed from '@yoopta/embed'
 import Emoji from '@yoopta/emoji'
 import File from '@yoopta/file'
@@ -17,6 +18,7 @@ import Steps from '@yoopta/steps'
 import Table from '@yoopta/table'
 import TableOfContents from '@yoopta/table-of-contents'
 import Video from '@yoopta/video'
+import { Transforms } from 'slate'
 
 import {
   AccordionList,
@@ -60,6 +62,8 @@ import {
 
 export const POST_EDITOR_MARKS = [Bold, Italic, Underline, Strike, CodeMark, Highlight]
 
+const defaultAccordionOnKeyDown = Accordion.getPlugin.events?.onKeyDown
+
 export const createPostEditorPlugins = (uploads?: PostEditorUploadHandlers) => {
   return [
     Accordion.extend({
@@ -68,6 +72,40 @@ export const createPostEditorPlugins = (uploads?: PostEditorUploadHandlers) => {
         'accordion-list-item': { render: AccordionListItem },
         'accordion-list-item-heading': { render: AccordionListItemHeading },
         'accordion-list-item-content': { render: AccordionListItemContent },
+      },
+      events: {
+        onKeyDown: (editor, slate, options) => (event) => {
+          if (options.hotkeys.isEnter(event) && !event.isDefaultPrevented()) {
+            const currentElement = Elements.getElement(editor, { blockId: options.currentBlock.id })
+            const itemEntry = Elements.getElementEntry(editor, {
+              blockId: options.currentBlock.id,
+              type: 'accordion-list-item',
+            })
+            if (currentElement?.type === 'accordion-list-item-heading' && itemEntry) {
+              event.preventDefault()
+              const [itemNode, itemPath] = itemEntry
+              const isExpanded = Boolean(itemNode.props?.isExpanded)
+              if (!isExpanded) {
+                Elements.updateElement(editor, {
+                  blockId: options.currentBlock.id,
+                  type: 'accordion-list-item',
+                  props: { ...itemNode.props, isExpanded: true },
+                  path: itemPath,
+                })
+              }
+              const contentLeafPath = [...itemPath, 1, 0]
+              setTimeout(() => {
+                try {
+                  Transforms.select(slate, { path: contentLeafPath, offset: 0 })
+                } catch {
+                  // Content node path may not be selectable yet
+                }
+              }, 0)
+              return
+            }
+          }
+          defaultAccordionOnKeyDown?.(editor, slate, options)?.(event)
+        },
       },
     }),
     Blockquote.extend({
