@@ -16,26 +16,22 @@ export const StepContainerElement = ({ attributes, children }: PluginElementRend
 
 export const StepListElement = ({ attributes, children }: PluginElementRenderProps) => {
   return (
-    <ol {...attributes} className='relative m-0 flex list-none flex-col gap-4 p-0'>
+    <ol {...attributes} className='relative m-0 flex list-none flex-col gap-4 p-0 [counter-reset:step]'>
       {children}
     </ol>
   )
 }
 
-export const StepListItemElement = ({ attributes, children, element }: PluginElementRenderProps) => {
-  const order = (element.props as { order?: number } | undefined)?.order ?? 1
-
+export const StepListItemElement = ({ attributes, children }: PluginElementRenderProps) => {
   return (
     <li
       {...attributes}
-      className='group/step relative flex gap-3.5 pl-9 before:absolute before:left-3 before:top-7 before:bottom-[-16px] before:w-px before:bg-(--text)/12 last:before:hidden'
+      className='group/step relative flex gap-3.5 pl-9 [counter-increment:step] before:absolute before:left-3 before:top-7 before:bottom-[-16px] before:w-px before:bg-(--text)/12 last:before:hidden'
     >
       <span
         contentEditable={false}
-        className='absolute left-0 top-0.5 flex size-6 select-none items-center justify-center rounded-full bg-(--text)/8 text-xs font-semibold tabular-nums text-(--text)/72'
-      >
-        {order}
-      </span>
+        className='absolute left-0 top-0.5 flex size-6 select-none items-center justify-center rounded-full bg-(--text)/8 text-xs font-semibold tabular-nums text-(--text)/72 before:content-[counter(step)]'
+      />
       <div className='min-w-0 flex-1'>{children}</div>
     </li>
   )
