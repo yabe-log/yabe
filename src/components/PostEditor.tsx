@@ -24,12 +24,18 @@ import { deserializeFromMdx, serializeToMdx } from '@/utils/mdx'
 export type { PostEditorUploadHandlers, MdxComponentMap }
 export { deserializeFromMdx, serializeToMdx }
 
+export interface PostEditorSavePayload {
+  value: YooptaContentValue
+  mdx: string
+}
+
 export interface PostEditorProps extends Omit<ComponentPropsWithRef<'div'>, 'onChange' | 'defaultValue'> {
   value?: YooptaContentValue
   defaultValue?: YooptaContentValue
   defaultMdx?: string
   onChange?: YooptaEditorProps['onChange']
   onMdxChange?: (mdx: string) => void
+  onSave?: (payload: PostEditorSavePayload) => void | Promise<void>
   readOnly?: boolean
   placeholder?: string
   autoFocus?: boolean
@@ -71,6 +77,7 @@ export const PostEditor = ({
   defaultMdx,
   onChange,
   onMdxChange,
+  onSave,
   readOnly = false,
   placeholder = 'Type something...',
   autoFocus = true,
@@ -128,6 +135,11 @@ export const PostEditor = ({
     }
   }, [editor, readOnly])
 
+  const onSaveRef = useRef(onSave)
+  useEffect(() => {
+    onSaveRef.current = onSave
+  }, [onSave])
+
   // Prevent stray `beforeinput` (insertParagraph) from splitting Slate elements
   // when a Yoopta plugin or SlashCommandMenu already handled Enter via keydown.
   useEffect(() => {
@@ -137,6 +149,16 @@ export const PostEditor = ({
     let clearTimer: ReturnType<typeof setTimeout> | null = null
 
     const onKeyDownCapture = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && onSaveRef.current) {
+        e.preventDefault()
+        const currentValue = editor.getEditorValue()
+        onSaveRef.current({
+          value: currentValue,
+          mdx: serializeToMdx(currentValue),
+        })
+        return
+      }
+
       if (e.key === 'ArrowRight' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const refEl = editor.refElement
         const targetEl = e.target instanceof Element ? e.target : null
