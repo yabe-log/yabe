@@ -36,6 +36,8 @@ import { ImageElement } from '@/components/editor/ImageElement'
 import { LinkElement } from '@/components/editor/LinkElement'
 import { BulletedListElement, NumberedListElement, TodoListElement } from '@/components/editor/ListElements'
 import { MathBlockElement, MathInlineElement } from '@/components/editor/MathElements'
+import { MdxPlugin } from '@/components/editor/MdxPlugin'
+import type { MdxComponentMap } from '@/components/editor/mdxComponents'
 import {
   StepContainerElement,
   StepListElement,
@@ -64,7 +66,15 @@ export const POST_EDITOR_MARKS = [Bold, Italic, Underline, Strike, CodeMark, Hig
 
 const defaultAccordionOnKeyDown = Accordion.getPlugin.events?.onKeyDown
 
-export const createPostEditorPlugins = (uploads?: PostEditorUploadHandlers) => {
+export interface CreatePostEditorPluginsOptions {
+  uploads?: PostEditorUploadHandlers
+  mdxComponents?: MdxComponentMap
+}
+
+export const createPostEditorPlugins = (options?: CreatePostEditorPluginsOptions) => {
+  const uploads = options?.uploads
+  const mdxComponents = options?.mdxComponents
+
   return [
     Accordion.extend({
       elements: {
@@ -199,6 +209,11 @@ export const createPostEditorPlugins = (uploads?: PostEditorUploadHandlers) => {
     MathBlock.extend({
       elements: {
         'math-block': { render: MathBlockElement },
+      },
+    }),
+    MdxPlugin.extend({
+      options: {
+        components: mdxComponents,
       },
     }),
     Paragraph.extend({

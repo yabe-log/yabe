@@ -15,20 +15,26 @@ import { FloatingToolbar, FloatingBlockActions, SlashCommandMenu } from '@yoopta
 import type { FloatingBlockActionsApi } from '@yoopta/ui/floating-block-actions'
 import type { SlashCommandItemType } from '@yoopta/ui/slash-command-menu'
 import { EmojiDropdown } from '@/components/editor/EmojiElements'
+import type { MdxComponentMap } from '@/components/editor/mdxComponents'
 import { createPostEditorPlugins, POST_EDITOR_MARKS } from '@/components/editor/plugins'
 import type { PostEditorUploadHandlers } from '@/components/editor/uploadHelpers'
 import { cn } from '@/utils/cn'
+import { deserializeFromMdx, serializeToMdx } from '@/utils/mdx'
 
-export type { PostEditorUploadHandlers }
+export type { PostEditorUploadHandlers, MdxComponentMap }
+export { deserializeFromMdx, serializeToMdx }
 
 export interface PostEditorProps extends Omit<ComponentPropsWithRef<'div'>, 'onChange' | 'defaultValue'> {
   value?: YooptaContentValue
   defaultValue?: YooptaContentValue
+  defaultMdx?: string
   onChange?: YooptaEditorProps['onChange']
+  onMdxChange?: (mdx: string) => void
   readOnly?: boolean
   placeholder?: string
   autoFocus?: boolean
   uploads?: PostEditorUploadHandlers
+  mdxComponents?: MdxComponentMap
 }
 
 const initialBlockId = 'initial-paragraph'
@@ -62,18 +68,26 @@ export const PostEditor = ({
   className,
   value,
   defaultValue,
+  defaultMdx,
   onChange,
+  onMdxChange,
   readOnly = false,
   placeholder = 'Type something...',
   autoFocus = true,
   uploads,
+  mdxComponents,
   ...props
 }: PostEditorProps) => {
-  const [initialValue] = useState<YooptaContentValue | undefined>(() => value ?? defaultValue)
+  const [initialValue] = useState<YooptaContentValue | undefined>(() => {
+    if (value !== undefined) return value
+    if (defaultValue !== undefined) return defaultValue
+    if (defaultMdx !== undefined) return deserializeFromMdx(defaultMdx)
+    return undefined
+  })
   const lastExternalValueRef = useRef<YooptaContentValue | undefined>(value)
 
   const editor = useMemo(() => {
-    const plugins = createPostEditorPlugins(uploads)
+    const plugins = createPostEditorPlugins({ uploads, mdxComponents })
     const instance = withMath(
       withEmoji(
         createYooptaEditor({
@@ -87,7 +101,7 @@ export const PostEditor = ({
       initialValue && Object.keys(initialValue).length > 0 ? initialValue : createInitialValue(instance)
     )
     return instance
-  }, [uploads, readOnly, initialValue])
+  }, [uploads, mdxComponents, readOnly, initialValue])
 
   useEffect(() => {
     if (value !== undefined && value !== lastExternalValueRef.current) {
@@ -205,10 +219,17 @@ export const PostEditor = ({
     }
   }, [editor, readOnly])
 
+  const handleChange: YooptaEditorProps['onChange'] = (nextValue, options) => {
+    onChange?.(nextValue, options)
+    if (onMdxChange) {
+      onMdxChange(serializeToMdx(nextValue))
+    }
+  }
+
   return (
     <YooptaEditor
       editor={editor}
-      onChange={onChange}
+      onChange={handleChange}
       placeholder={placeholder}
       autoFocus={!readOnly && autoFocus}
       className={cn(

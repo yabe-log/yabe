@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import type { YooptaContentValue } from '@yoopta/editor'
 
@@ -360,6 +361,22 @@ const showcaseContent = {
     ],
     meta: { order: 18, depth: 0, align: 'left' },
   },
+  'block-mdx': {
+    id: 'block-mdx',
+    type: 'Mdx',
+    value: [
+      {
+        id: 'el-mdx',
+        type: 'mdx',
+        props: {
+          source: '<Alert>\n  <AlertTitle>Custom MDX Block</AlertTitle>\n  <AlertDescription>Rendered live with <Badge variant="soft" size="sm">lily-react</Badge> components inside PostEditor.</AlertDescription>\n</Alert>',
+          nodeType: 'void',
+        },
+        children: [{ text: '' }],
+      },
+    ],
+    meta: { order: 19, depth: 0, align: 'left' },
+  },
 } as unknown as YooptaContentValue
 
 const meta = {
@@ -392,4 +409,39 @@ export const ReadOnly: Story = {
     readOnly: true,
     autoFocus: false,
   },
+}
+
+const sampleMdx = `# Hello from MDX
+
+Write **bold**, *italic*, \`inline code\`, and $E = mc^2$.
+
+<Callout theme="info">
+This callout was parsed directly from MDX into a native Yoopta Callout block.
+</Callout>
+
+<Alert>
+  <AlertTitle>Arbitrary MDX Component</AlertTitle>
+  <AlertDescription>Unknown JSX components stay preserved as live-previewed MDX blocks with <Badge variant="soft" size="sm">lily-react</Badge>.</AlertDescription>
+</Alert>
+`
+
+function MdxRoundTripDemo () {
+  const [mdxOutput, setMdxOutput] = useState(sampleMdx)
+
+  return (
+    <div className='grid gap-6 lg:grid-cols-2'>
+      <PostEditor
+        defaultMdx={sampleMdx}
+        onMdxChange={setMdxOutput}
+        autoFocus={false}
+      />
+      <pre className='overflow-x-auto rounded-3xl bg-(--bg-elevated) p-5 font-mono text-xs leading-6 text-(--text)/80'>
+        {mdxOutput}
+      </pre>
+    </div>
+  )
+}
+
+export const MdxRoundTrip: Story = {
+  render: () => <MdxRoundTripDemo />,
 }
